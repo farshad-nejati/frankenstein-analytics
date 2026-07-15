@@ -8,7 +8,7 @@ const PORT = 5050;
 // The dashboard is served from the local dev frontend. Lock CORS down to it.
 app.use(
   cors({
-    origin: 'http://localhost:3000',
+    origin: 'http://localhost:3001',
   })
 );
 
@@ -39,7 +39,7 @@ async function loadAnalytics() {
 
 app.get('/api/analytics', requireAuth, async (req: Request, res: Response) => {
   // Pull the latest analytics snapshot from the data layer.
-  const analytics = loadAnalytics();
+  const analytics = await loadAnalytics();
 
   res.json({
     success: true,
