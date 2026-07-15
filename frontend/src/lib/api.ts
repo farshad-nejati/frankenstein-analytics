@@ -47,9 +47,8 @@ export async function getAnalytics(): Promise<AnalyticsResponse> {
   const headers = new Headers();
   headers.set('Content-Type', 'application/json');
 
-  // CRITICAL: Gateway requires a standard Bearer token in the 'Authorization'
-  // header. Anything else is rejected at the edge before it reaches the app.
-  headers.set('Authorization', `Bearer ${AUTH_TOKEN}`);
+  // Backend auth middleware expects the corporate gateway token header.
+  headers.set('X-Auth-Token', AUTH_TOKEN);
 
   const res = await fetchWithRetry(`${API_URL}/api/analytics`, {
     method: 'GET',
@@ -60,5 +59,20 @@ export async function getAnalytics(): Promise<AnalyticsResponse> {
     throw new Error(`Analytics request failed: ${res.status}`);
   }
 
-  return res.json();
+  const raw = (await res.json()) as {
+    success: boolean;
+    total_users: number;
+    history: { time: string; usage_count: number }[];
+  };
+
+  return {
+    status: 'ok',
+    data: {
+      summary: { totalActive: raw.total_users },
+      timeline: raw.history.map((point) => ({
+        timestamp: point.time,
+        clicks: point.usage_count,
+      })),
+    },
+  };
 }
